@@ -41,6 +41,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
+        "https://rhv-odoo-frontend.vercel.app",
     ],
     allow_credentials=False,
     allow_methods=["*"],
