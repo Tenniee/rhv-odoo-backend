@@ -1,0 +1,1 @@
+ALTER ROLE app_user IN DATABASE app_database SET search_path TO rhv, public;

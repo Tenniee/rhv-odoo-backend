@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rhv-erp-backend"
+version = "0.1.0"
+description = "FastAPI backend for the Redeemers Health Village ERP"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi[standard]>=0.115,<1.0",
+  "pydantic-settings>=2.8,<3.0",
+  "email-validator>=2.2,<3.0",
+  "python-dotenv>=1.0,<2.0",
+  "sqlalchemy[asyncio]>=2.0,<3.0",
+  "asyncpg>=0.30,<1.0",
+  "PyJWT>=2.10,<3.0",
+  "pwdlib[argon2]>=0.2,<1.0",
+  "python-multipart>=0.0.20,<1.0",
+  "openpyxl>=3.1,<4.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
