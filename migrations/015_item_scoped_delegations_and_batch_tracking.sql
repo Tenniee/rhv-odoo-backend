@@ -23,3 +23,6 @@ CREATE INDEX IF NOT EXISTS delegation_product_product_idx
   ON rhv.delegation_product(product_id);
 
 COMMIT;
+
+
+-- 12 and 14 did not work

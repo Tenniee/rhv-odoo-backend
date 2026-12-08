@@ -4,6 +4,7 @@ email-validator<3.0,>=2.2
 python-dotenv<2.0,>=1.0
 sqlalchemy[asyncio]<3.0,>=2.0
 asyncpg<1.0,>=0.30
+psycopg[binary]<4.0,>=3.2
 PyJWT<3.0,>=2.10
 pwdlib[argon2]<1.0,>=0.2
 python-multipart<1.0,>=0.0.20

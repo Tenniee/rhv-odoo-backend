@@ -440,3 +440,98 @@ async def revoke_delegation(delegation_id: UUID, actor: SignedInUser, session: D
         raise HTTPException(status_code=404, detail="Active delegation was not found.")
     await write_audit_log(session, actor.id, "delegation.revoked", "delegation", delegation_id, {})
     await session.commit()
+
+
+
+
+
+
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, EmailStr, Field, SecretStr
+from sqlalchemy import text
+
+from app.core.security import hash_password
+# DbSession = your existing dependency alias
+
+router = APIRouter(prefix="/setup", tags=["setup"])
+
+
+class BootstrapAdmin(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    email: EmailStr | None = None
+    password: SecretStr = Field(min_length=12)
+
+
+@router.post(
+    "/bootstrap-admin",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create the initial administrator (only works before any user exists)",
+)
+async def bootstrap_admin(payload: BootstrapAdmin, session: DbSession) -> dict[str, object]:
+    # Serialize concurrent attempts for the rest of this transaction.
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('rhv.bootstrap_admin'))"))
+
+    exists = await session.execute(text("SELECT EXISTS(SELECT 1 FROM rhv.user_account)"))
+    if exists.scalar_one():
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Bootstrap is only available before the first user account exists.",
+        )
+
+    permission_ids = (
+        await session.execute(text("SELECT id FROM rhv.permission"))
+    ).scalars().all()
+    if not permission_ids:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No permissions are seeded. Seed rhv.permission before bootstrapping.",
+        )
+
+    role_id = (
+        await session.execute(
+            text("""
+                INSERT INTO rhv.role(name,description)
+                VALUES ('System Administrator','Initial system administrator role')
+                ON CONFLICT(name) DO UPDATE SET name=EXCLUDED.name
+                RETURNING id
+            """)
+        )
+    ).scalar_one()
+
+    user_id = (
+        await session.execute(
+            text("""
+                INSERT INTO rhv.user_account(username,email,password_hash)
+                VALUES (:username,:email,:password_hash)
+                RETURNING id
+            """),
+            {
+                "username": payload.username.strip(),
+                "email": str(payload.email).lower() if payload.email else None,
+                "password_hash": hash_password(payload.password.get_secret_value()),
+            },
+        )
+    ).scalar_one()
+
+    for permission_id in permission_ids:
+        await session.execute(
+            text("""
+                INSERT INTO rhv.role_permission(role_id,permission_id)
+                VALUES (:role,:permission) ON CONFLICT DO NOTHING
+            """),
+            {"role": role_id, "permission": permission_id},
+        )
+
+    await session.execute(
+        text("INSERT INTO rhv.user_role_assignment(user_id,role_id) VALUES (:user,:role)"),
+        {"user": user_id, "role": role_id},
+    )
+    await session.commit()
+    return {
+        "id": user_id,
+        "username": payload.username.strip(),
+        "granted_permissions": len(permission_ids),
+    }

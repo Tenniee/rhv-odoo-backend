@@ -9,6 +9,7 @@ Requires-Dist: email-validator<3.0,>=2.2
 Requires-Dist: python-dotenv<2.0,>=1.0
 Requires-Dist: sqlalchemy[asyncio]<3.0,>=2.0
 Requires-Dist: asyncpg<1.0,>=0.30
+Requires-Dist: psycopg[binary]<4.0,>=3.2
 Requires-Dist: PyJWT<3.0,>=2.10
 Requires-Dist: pwdlib[argon2]<1.0,>=0.2
 Requires-Dist: python-multipart<1.0,>=0.0.20
